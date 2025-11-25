@@ -1,59 +1,70 @@
 <?php
-require_once './api/ApiController.php';
-require_once './models/ProductoModel.php';
-require_once './api/ApiView.php';
+
+require_once 'ApiController.php';
+require_once 'api/Model/ProductoModel.php';
+require_once 'api/View/ApiView.php';
 
 class ProductoApiController extends ApiController {
 
     private $model;
 
     public function __construct() {
-        parent::__construct();
         $this->model = new ProductoModel();
+        $this->view  = new ApiView();
     }
 
-    // GET /productos
-    public function getProductos() {
-        $productos = $this->model->getAll();
-        $this->view->response($productos, 200);
+    public function getProductos($sort = null, $order = null) {
+        $productos = $this->model->getAll($sort, $order);
+        return $this->view->response($productos, 200);
     }
 
-    // GET /productos/:ID
-    public function getProducto($params) {
-        $id = $params[':ID'];
+    public function getProducto($id) {
         $producto = $this->model->get($id);
 
-        if ($producto)
-            $this->view->response($producto, 200);
-        else
-            $this->view->response("Producto no encontrado", 404);
-    }
-
-    // POST /productos
-    public function addProducto() {
-        $body = $this->getJsonData();
-
-        if (!isset($body->nombre) || !isset($body->precio)) {
-            $this->view->response("Datos incompletos", 400);
-            return;
+        if (!$producto) {
+            return $this->view->response(["error" => "Producto no encontrado"], 404);
         }
 
-        $id = $this->model->insert($body->nombre, $body->precio, $body->descripcion ?? null);
-        $this->view->response(["id" => $id], 201);
+        return $this->view->response($producto, 200);
     }
 
-    // PUT /productos/:ID
-    public function updateProducto($params) {
-        $id = $params[':ID'];
-        $body = $this->getJsonData();
+    public function addProducto() {
+        $body = $this->getJSONData();
+
+        if (!isset($body->nombre) || !isset($body->precio) || !isset($body->id_categoria)) {
+            return $this->view->response(["error" => "Datos incompletos"], 400);
+        }
+
+        $id = $this->model->insert(
+            $body->nombre,
+            $body->precio,
+            $body->descripcion ?? "",
+            $body->id_categoria
+        );
+
+        return $this->view->response(["id" => $id], 201);
+    }
+
+    public function updateProducto($id) {
+        $body = $this->getJSONData();
 
         $producto = $this->model->get($id);
         if (!$producto) {
-            $this->view->response("No existe el producto", 404);
-            return;
+            return $this->view->response(["error" => "Producto no encontrado"], 404);
         }
 
-        $this->model->update($id, $body->nombre, $body->precio, $body->descripcion ?? null);
-        $this->view->response("Producto actualizado", 200);
+        if (!isset($body->nombre) || !isset($body->precio)) {
+            return $this->view->response(["error" => "Datos incompletos"], 400);
+        }
+
+        $this->model->update(
+            $id,
+            $body->nombre,
+            $body->precio,
+            $body->descripcion ?? "",
+            $body->id_categoria ?? $producto->id_categoria
+        );
+
+        return $this->view->response(["mensaje" => "Actualizado"], 200);
     }
 }

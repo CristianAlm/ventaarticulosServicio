@@ -5,7 +5,7 @@ class ProductoModel {
     private $db;
 
     public function __construct() {
-        $this->db = new PDO('mysql:host=localhost;dbname=tpe;charset=utf8', 'root', '');
+        $this->db = new PDO('mysql:host=localhost;dbname=tienda;charset=utf8', 'root', '1234');
     }
 
     public function getAll() {
